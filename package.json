@@ -8,7 +8,7 @@
     "dev": "vite --port=3000 --host=0.0.0.0",
     "build": "vite build",
     "preview": "vite preview",
-    "clean": "rm -rf dist server.js",
+    "clean": "node -e \"const fs=require('fs'); ['dist','server.js'].forEach((p)=>{ if (fs.existsSync(p)) fs.rmSync(p,{recursive:true,force:true}); });\"",
     "lint": "tsc --noEmit",
     "predeploy": "npm run build && npm run clean",
     "deploy": "gh-pages -d dist"
