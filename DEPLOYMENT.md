@@ -82,18 +82,14 @@ All Razorpay secret keys (`RAZORPAY_KEY_SECRET`, `RAZORPAY_WEBHOOK_SECRET`) stay
 
 ---
 
-## 4. Deploy the Frontend to GitHub Pages
+## 4. Deploy the Frontend from `main`
 
-1. In the repository root, create `.env.production` (ignored by git via `.gitignore`) with your deployed backend URL:
-   ```env
-   VITE_API_BASE_URL=https://<your-render-service>.onrender.com
-   ```
-2. Build and deploy to GitHub Pages:
-   ```bash
-   npm run deploy
-   ```
-   (`predeploy` runs `vite build` with `base: '/Hunar-Setu/'` and `VITE_API_BASE_URL` baked in, then `gh-pages -d dist` publishes to `gh-pages`.)
-3. Open `https://Anna748842.github.io/Hunar-Setu/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
+GitHub Actions builds the Vite app from `main` and deploys the `dist` artifact to GitHub Pages.
+
+1. In GitHub, open **Settings → Pages → Build and deployment** and set **Source** to **GitHub Actions**. This replaces the old `gh-pages` branch source.
+2. In **Settings → Secrets and variables → Actions → Variables**, add `VITE_API_BASE_URL` with the public HTTPS base URL of the deployed backend, for example `https://<your-render-service>.onrender.com`. Do not include an API path or a trailing slash.
+3. Push to `main` or run **Actions → Deploy GitHub Pages → Run workflow**. The workflow type-checks and builds the app before deploying it.
+4. Open `https://Anna748842.github.io/Hunar-Setu/` and run a complete end-to-end UPI test purchase (`success@razorpay` and `failure@razorpay`), then verify the order status updates in **Admin Portal → Buyer Orders**.
 
 ---
 
