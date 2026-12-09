@@ -14,6 +14,7 @@ import {
   subscribeToSHGs,
   getAllOrders,
   createOrder,
+  updateOrderPaymentDetails,
   subscribeToOrders,
   updateOrderAssignment,
   updateOrderAllocations,
@@ -142,30 +143,55 @@ export default function App() {
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
-  // Buyer placing order (Cloud synchronized)
+  // Buyer placing order (Cloud synchronized with Razorpay payment metadata)
   const handlePlaceOrder = async (orderData: {
+    id?: string;
     product: Product;
     quantity: number;
+    artisanTip?: number;
+    couponCode?: string;
+    discountAmount?: number;
+    totalAmount?: number;
     buyerName: string;
     buyerEmail: string;
     buyerPhone: string;
     buyerAddress: string;
-  }) => {
+    paymentStatus?: OrderItem['paymentStatus'];
+    paymentMethod?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    paymentError?: string;
+    orderDate?: string;
+  }): Promise<OrderItem> => {
+    const artisanTip = Number(orderData.artisanTip || 0);
+    const discountAmount = Number(orderData.discountAmount || 0);
+    const totalAmount =
+      typeof orderData.totalAmount === 'number'
+        ? orderData.totalAmount
+        : Math.max(1, orderData.product.price * orderData.quantity + artisanTip - discountAmount);
+
     const newOrder: OrderItem = {
-      id: 'order_' + Date.now(),
+      id: orderData.id || 'order_' + Date.now(),
       productId: orderData.product.id,
       productTitle: orderData.product.title,
       productImage: orderData.product.imageUrl,
       productPrice: orderData.product.price,
       quantity: orderData.quantity,
-      totalAmount: orderData.product.price * orderData.quantity,
+      artisanTip,
+      couponCode: orderData.couponCode || '',
+      discountAmount,
+      totalAmount,
       buyerEmail: orderData.buyerEmail,
       buyerName: orderData.buyerName,
       buyerAddress: orderData.buyerAddress,
       buyerPhone: orderData.buyerPhone,
-      paymentStatus: 'Paid', // Per requirement: buyer confirms yes -> considered paid
+      paymentStatus: orderData.paymentStatus || 'Pending',
+      paymentMethod: orderData.paymentMethod || 'upi',
+      razorpayOrderId: orderData.razorpayOrderId || '',
+      razorpayPaymentId: orderData.razorpayPaymentId || '',
+      paymentError: orderData.paymentError || '',
       productionStatus: 'Unassigned',
-      orderDate: new Date().toISOString()
+      orderDate: orderData.orderDate || new Date().toISOString()
     };
 
     // Save to Firestore so admin gets the order live
@@ -173,6 +199,25 @@ export default function App() {
 
     // Also update locally with strict deduplication
     setOrders((prev) => deduplicateOrders([newOrder, ...prev]));
+    return newOrder;
+  };
+
+  // Update payment state of an existing order after Razorpay verification / reconciliation
+  const handleUpdateOrderPayment = async (
+    orderId: string,
+    patch: Partial<
+      Pick<
+        OrderItem,
+        'paymentStatus' | 'paymentMethod' | 'razorpayOrderId' | 'razorpayPaymentId' | 'paymentError'
+      >
+    >
+  ) => {
+    await updateOrderPaymentDetails(orderId, patch);
+    setOrders((prev) =>
+      deduplicateOrders(
+        prev.map((o) => (o.id === orderId ? { ...o, ...patch } : o))
+      )
+    );
   };
 
   // SHG profile save
@@ -308,6 +353,7 @@ export default function App() {
         activeUserEmail={activeUserEmail}
         onOrderSuccess={() => {}}
         onPlaceOrder={handlePlaceOrder}
+        onUpdateOrderPayment={handleUpdateOrderPayment}
         onBackToHome={handleBackToHome}
       />
     );

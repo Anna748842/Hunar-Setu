@@ -72,7 +72,7 @@ export class Product {
 export interface SHGMember {
   id: string;
   name: string;
-  aadhaarNumber: string; // 12-digit format masked or noted
+  roleTitle?: string; // Optional craft role or team designation (no personal IDs)
   skill: string;
   experienceYears?: number;
   phone?: string;
@@ -124,12 +124,19 @@ export interface OrderItem {
   productImage: string;
   productPrice: number;
   quantity: number; // Overall total order quantity
+  artisanTip?: number; // Optional buyer contribution to artisan welfare
+  couponCode?: string;
+  discountAmount?: number;
   totalAmount: number;
   buyerEmail: string;
   buyerName: string;
   buyerAddress: string;
   buyerPhone: string;
-  paymentStatus: 'Paid' | 'Processing' | 'Pending';
+  paymentStatus: 'Paid' | 'Processing' | 'Pending' | 'Failed';
+  paymentMethod?: string;
+  razorpayOrderId?: string;
+  razorpayPaymentId?: string;
+  paymentError?: string;
   assignedShgId?: string;
   assignedShgName?: string;
   productionStatus: 'Unassigned' | 'Assigned' | 'In Production' | 'Completed' | 'Cancelled';

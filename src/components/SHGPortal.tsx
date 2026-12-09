@@ -69,7 +69,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
   const [overallSkill, setOverallSkill] = useState(currentSHG?.overallSkill || '');
   const [leaderEmail, setLeaderEmail] = useState(currentSHG?.leaderEmail || activeUserEmail || '');
 
-  // Members list for individual names, Aadhaar, and skills: empty for new SHG
+  // Members list for individual names, craft roles, and skills: empty for new SHG
   const [members, setMembers] = useState<SHGMember[]>(currentSHG?.members || []);
 
   // Sync state whenever currentSHG or activeUserEmail changes
@@ -102,9 +102,9 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
     }
   }, [currentSHG, activeUserEmail]);
 
-  // New member inputs
+  // New member inputs (no personal/government identity documents collected)
   const [newMemberName, setNewMemberName] = useState('');
-  const [newMemberAadhaar, setNewMemberAadhaar] = useState('');
+  const [newMemberRole, setNewMemberRole] = useState('');
   const [newMemberSkill, setNewMemberSkill] = useState('');
 
   // Course & Video Player modal state
@@ -248,14 +248,14 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
       {
         id: 'm_sample_1',
         name: 'Kamla Bai',
-        aadhaarNumber: '4455-6677-8899',
+        roleTitle: 'Master Weaver',
         skill: 'Loom Warping & Jacquard Setting',
         experienceYears: 7
       },
       {
         id: 'm_sample_2',
         name: 'Meena Sharma',
-        aadhaarNumber: '3322-1144-5566',
+        roleTitle: 'Senior Artisan',
         skill: 'Gold & Silver Zari Border Inlay',
         experienceYears: 5
       }
@@ -264,20 +264,20 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
 
   // Add individual member
   const handleAddMember = () => {
-    if (!newMemberName.trim() || !newMemberAadhaar.trim() || !newMemberSkill.trim()) {
-      alert('Please fill Member Name, Aadhaar Number and Specific Skill');
+    if (!newMemberName.trim() || !newMemberSkill.trim()) {
+      alert('Please fill Member Name and Specific Skill');
       return;
     }
     const newM: SHGMember = {
       id: 'm_' + Date.now(),
       name: newMemberName.trim(),
-      aadhaarNumber: newMemberAadhaar.trim(),
+      roleTitle: newMemberRole.trim() || 'Artisan Member',
       skill: newMemberSkill.trim(),
       experienceYears: 3
     };
     setMembers([...members, newM]);
     setNewMemberName('');
-    setNewMemberAadhaar('');
+    setNewMemberRole('');
     setNewMemberSkill('');
   };
 
@@ -398,7 +398,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
               Self-Help Group (SHG) Enrollment & Skill Registration
             </h1>
             <p className="text-xs sm:text-sm text-emerald-100 mt-2 leading-relaxed">
-              Please declare your registered SHG group details, overall collective specialization, and all individual member profiles with Aadhaar identification for transparent order distribution.
+              Please declare your registered SHG group details, overall collective specialization, and all individual member craft roles for transparent order distribution.
             </p>
           </div>
 
@@ -520,7 +520,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
               </div>
             </div>
 
-            {/* Individual Members List: Each individual name, Aadhaar card, and each individual skill */}
+            {/* Individual Members List: Each individual name, craft role, and personal skill */}
             <div className="border-b border-slate-100 pb-6 space-y-4">
               <div className="flex items-center justify-between">
                 <div>
@@ -528,7 +528,7 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                     <Users className="w-4 h-4 text-emerald-600" /> Individual Member Skill Registry
                   </h2>
                   <p className="text-xs text-slate-500 mt-0.5">
-                    Register each artisan with their Name, Aadhaar ID, and unique personal craft skill.
+                    Register each artisan with their Name, Craft Role, and unique personal craft skill (no personal ID documents required).
                   </p>
                 </div>
                 <span className="text-xs font-semibold px-2.5 py-1 bg-slate-100 text-slate-700 rounded-md">
@@ -546,9 +546,11 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                           {idx + 1}
                         </span>
                         <span className="font-bold text-slate-900">{m.name}</span>
-                        <span className="text-slate-400 font-mono text-[11px] flex items-center gap-1">
-                          <IdCard className="w-3 h-3 text-slate-400" /> Aadhaar: {m.aadhaarNumber}
-                        </span>
+                        {m.roleTitle && (
+                          <span className="text-slate-500 text-[11px] flex items-center gap-1 bg-slate-100 px-2 py-0.5 rounded">
+                            <IdCard className="w-3 h-3 text-slate-400" /> {m.roleTitle}
+                          </span>
+                        )}
                       </div>
                       <p className="text-slate-600 text-[11px] pl-7">
                         <span className="text-slate-400 font-medium">Individual Skill:</span> {m.skill}
@@ -579,12 +581,12 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                     className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
                   />
                   <input
-                    id="new-member-aadhaar"
+                    id="new-member-role"
                     type="text"
-                    value={newMemberAadhaar}
-                    onChange={(e) => setNewMemberAadhaar(e.target.value)}
-                    placeholder="12-digit Aadhaar Card"
-                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg font-mono"
+                    value={newMemberRole}
+                    onChange={(e) => setNewMemberRole(e.target.value)}
+                    placeholder="Craft Role (e.g. Master Weaver)"
+                    className="px-2.5 py-1.5 text-xs bg-white border border-slate-300 rounded-lg"
                   />
                   <input
                     id="new-member-skill"
@@ -978,7 +980,19 @@ export const SHGPortal: React.FC<SHGPortalProps> = ({
                           </div>
                           <div className="flex justify-between">
                             <span className="text-slate-400">Payment:</span>
-                            <span className="text-emerald-700 font-semibold">{order.paymentStatus}</span>
+                            <span
+                              className={`font-semibold ${
+                                order.paymentStatus === 'Paid'
+                                  ? 'text-emerald-700'
+                                  : order.paymentStatus === 'Failed'
+                                  ? 'text-rose-700'
+                                  : 'text-amber-700'
+                              }`}
+                            >
+                              {order.paymentMethod === 'cod' && order.paymentStatus === 'Pending'
+                                ? 'COD • Pending'
+                                : order.paymentStatus}
+                            </span>
                           </div>
                         </div>
                       </div>

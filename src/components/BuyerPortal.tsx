@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { Product } from '../types';
+import { OrderItem, Product } from '../types';
 import {
   Search,
   SlidersHorizontal,
   Star,
-  CheckCircle2,
   Sparkles,
   ShoppingBag,
   ArrowRight,
@@ -15,26 +14,49 @@ import {
   Plus,
   Minus
 } from 'lucide-react';
+import { CompletePaymentView } from './CompletePaymentView';
 
 interface BuyerPortalProps {
   products: Product[];
   activeUserEmail?: string;
   onOrderSuccess: () => void;
   onPlaceOrder: (orderData: {
+    id?: string;
     product: Product;
     quantity: number;
+    artisanTip?: number;
+    couponCode?: string;
+    discountAmount?: number;
+    totalAmount?: number;
     buyerName: string;
     buyerEmail: string;
     buyerPhone: string;
     buyerAddress: string;
-  }) => Promise<void>;
+    paymentStatus?: OrderItem['paymentStatus'];
+    paymentMethod?: string;
+    razorpayOrderId?: string;
+    razorpayPaymentId?: string;
+    paymentError?: string;
+    orderDate?: string;
+  }) => Promise<OrderItem>;
+  onUpdateOrderPayment: (
+    orderId: string,
+    patch: Partial<
+      Pick<
+        OrderItem,
+        'paymentStatus' | 'paymentMethod' | 'razorpayOrderId' | 'razorpayPaymentId' | 'paymentError'
+      >
+    >
+  ) => Promise<void>;
   onBackToHome: () => void;
 }
 
 export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   products,
   activeUserEmail,
+  onOrderSuccess,
   onPlaceOrder,
+  onUpdateOrderPayment,
   onBackToHome
 }) => {
   const [selectedProduct, setSelectedProduct] = useState<Product | null>(null);
@@ -42,14 +64,12 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [quantity, setQuantity] = useState<number>(1);
 
-  // Buy confirmation modal state
+  // Full 3-column Complete Payment screen toggle & buyer details
   const [showBuyModal, setShowBuyModal] = useState<boolean>(false);
   const [buyerName, setBuyerName] = useState<string>('Ayush Raj');
   const [buyerEmail, setBuyerEmail] = useState<string>(activeUserEmail || 'shopper@hunarsetu.org');
   const [buyerPhone, setBuyerPhone] = useState<string>('+91 98765 43210');
   const [buyerAddress, setBuyerAddress] = useState<string>('B-402, Green Glen Heights, Outer Ring Road, Bangalore - 560103');
-  const [orderProcessing, setOrderProcessing] = useState<boolean>(false);
-  const [orderPlacedSuccess, setOrderPlacedSuccess] = useState<boolean>(false);
 
   // Categories extracted dynamically
   const categories = ['All', ...Array.from(new Set(products.map((p) => p.category)))];
@@ -67,36 +87,10 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
     setSelectedProduct(product);
     setQuantity(1);
     setShowBuyModal(false);
-    setOrderPlacedSuccess(false);
   };
 
   const handleInitiateBuy = () => {
     setShowBuyModal(true);
-  };
-
-  const handleConfirmPurchase = async () => {
-    if (!selectedProduct) return;
-    setOrderProcessing(true);
-    try {
-      await onPlaceOrder({
-        product: selectedProduct,
-        quantity,
-        buyerName,
-        buyerEmail,
-        buyerPhone,
-        buyerAddress
-      });
-      setOrderProcessing(false);
-      setOrderPlacedSuccess(true);
-      setTimeout(() => {
-        setOrderPlacedSuccess(false);
-        setShowBuyModal(false);
-        setSelectedProduct(null);
-      }, 2500);
-    } catch (err) {
-      console.error(err);
-      setOrderProcessing(false);
-    }
   };
 
   return (
@@ -459,126 +453,30 @@ export const BuyerPortal: React.FC<BuyerPortalProps> = ({
         </div>
       )}
 
-      {/* BUY CONFIRMATION & DETAILS MODAL (No payment gateway per prompt: ask confirmation, if yes consider paid and send order to admin) */}
+      {/* FULL 3-COLUMN E-COMMERCE COMPLETE PAYMENT VIEW */}
       {showBuyModal && selectedProduct && (
-        <div className="fixed inset-0 z-60 bg-slate-950/70 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white rounded-2xl max-w-md w-full p-6 shadow-2xl border border-slate-100 animate-scale-up">
-            {orderPlacedSuccess ? (
-              <div className="text-center py-6">
-                <div className="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center mx-auto mb-4 animate-bounce">
-                  <CheckCircle2 className="w-8 h-8" />
-                </div>
-                <h3 className="text-xl font-bold text-slate-900 mb-1">Order Confirmed & Paid!</h3>
-                <p className="text-xs text-slate-600 mb-3">
-                  Your purchase of <span className="font-semibold text-slate-900">{quantity}x {selectedProduct.title}</span> (₹{(selectedProduct.price * quantity).toLocaleString('en-IN')}) has been marked paid and routed to the Hunar-Setu central Admin for SHG allocation.
-                </p>
-                <span className="text-[11px] font-semibold text-emerald-700 bg-emerald-50 px-3 py-1 rounded-full border border-emerald-200 inline-block">
-                  Thank you for supporting rural artisan livelihood!
-                </span>
-              </div>
-            ) : (
-              <div>
-                <div className="flex items-center justify-between mb-4 pb-2 border-b border-slate-100">
-                  <h3 className="text-base font-bold text-slate-900">Confirm Direct Order & Payment</h3>
-                  <button
-                    onClick={() => setShowBuyModal(false)}
-                    className="text-slate-400 hover:text-slate-600"
-                  >
-                    <X className="w-4 h-4" />
-                  </button>
-                </div>
-
-                <div className="bg-slate-50 p-3 rounded-xl border border-slate-200 mb-4 text-xs space-y-1.5">
-                  <div className="flex justify-between font-semibold text-slate-800">
-                    <span className="truncate pr-2">{selectedProduct.title}</span>
-                    <span>₹{(selectedProduct.price * quantity).toLocaleString('en-IN')}</span>
-                  </div>
-                  <div className="flex justify-between text-slate-500">
-                    <span>Quantity:</span>
-                    <span>{quantity} unit(s)</span>
-                  </div>
-                  <div className="flex justify-between text-emerald-700 font-semibold pt-1 border-t border-slate-200">
-                    <span>Payment Mode:</span>
-                    <span>Direct Artisan Settlement (Pre-Verified)</span>
-                  </div>
-                </div>
-
-                <div className="space-y-3 text-xs mb-5">
-                  <div>
-                    <label className="block text-slate-700 font-semibold mb-1">Buyer Full Name</label>
-                    <input
-                      id="buyer-modal-name"
-                      type="text"
-                      value={buyerName}
-                      onChange={(e) => setBuyerName(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                      required
-                    />
-                  </div>
-                  <div className="grid grid-cols-2 gap-2">
-                    <div>
-                      <label className="block text-slate-700 font-semibold mb-1">Email</label>
-                      <input
-                        id="buyer-modal-email"
-                        type="email"
-                        value={buyerEmail}
-                        onChange={(e) => setBuyerEmail(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                        required
-                      />
-                    </div>
-                    <div>
-                      <label className="block text-slate-700 font-semibold mb-1">Phone</label>
-                      <input
-                        id="buyer-modal-phone"
-                        type="text"
-                        value={buyerPhone}
-                        onChange={(e) => setBuyerPhone(e.target.value)}
-                        className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs"
-                        required
-                      />
-                    </div>
-                  </div>
-                  <div>
-                    <label className="block text-slate-700 font-semibold mb-1">Delivery Address</label>
-                    <textarea
-                      id="buyer-modal-address"
-                      rows={2}
-                      value={buyerAddress}
-                      onChange={(e) => setBuyerAddress(e.target.value)}
-                      className="w-full px-3 py-2 border border-slate-300 rounded-lg text-xs resize-none"
-                      required
-                    />
-                  </div>
-                </div>
-
-                <p className="text-[11px] text-slate-500 mb-4 bg-emerald-50/80 p-2.5 rounded-lg border border-emerald-200 text-emerald-900">
-                  <span className="font-semibold">Note:</span> By clicking "Confirm & Mark as Paid", this order will be confirmed instantly without a third-party gateway, registered in the cloud database, and forwarded to the admin for SHG assignment.
-                </p>
-
-                <div className="flex items-center gap-2">
-                  <button
-                    id="cancel-order-modal-btn"
-                    type="button"
-                    onClick={() => setShowBuyModal(false)}
-                    className="flex-1 py-2.5 px-3 border border-slate-300 text-slate-700 text-xs font-semibold rounded-xl hover:bg-slate-100"
-                  >
-                    Cancel
-                  </button>
-                  <button
-                    id="confirm-order-paid-btn"
-                    type="button"
-                    disabled={orderProcessing}
-                    onClick={handleConfirmPurchase}
-                    className="flex-1 py-2.5 px-3 bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold rounded-xl flex items-center justify-center gap-1 shadow-sm transition-all"
-                  >
-                    {orderProcessing ? 'Processing Order...' : 'Yes, Confirm & Pay'}
-                  </button>
-                </div>
-              </div>
-            )}
-          </div>
-        </div>
+        <CompletePaymentView
+          product={selectedProduct}
+          initialQuantity={quantity}
+          buyerName={buyerName}
+          buyerEmail={buyerEmail}
+          buyerPhone={buyerPhone}
+          buyerAddress={buyerAddress}
+          onChangeBuyerDetails={(d) => {
+            setBuyerName(d.buyerName);
+            setBuyerEmail(d.buyerEmail);
+            setBuyerPhone(d.buyerPhone);
+            setBuyerAddress(d.buyerAddress);
+          }}
+          onPlaceOrder={onPlaceOrder}
+          onUpdateOrderPayment={onUpdateOrderPayment}
+          onOrderSuccess={onOrderSuccess}
+          onBack={() => setShowBuyModal(false)}
+          onDone={() => {
+            setShowBuyModal(false);
+            setSelectedProduct(null);
+          }}
+        />
       )}
     </div>
   );

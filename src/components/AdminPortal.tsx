@@ -496,8 +496,10 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
     });
   }, [coursesList, videoSearchQuery, videoCategoryFilter]);
 
-  // Metrics using deduplicated orders
-  const totalRevenue = uniqueOrders.reduce((sum, o) => sum + (o.totalAmount || 0), 0);
+  // Metrics using deduplicated orders (count verified Paid revenue)
+  const totalRevenue = uniqueOrders
+    .filter((o) => o.paymentStatus === 'Paid')
+    .reduce((sum, o) => sum + (o.totalAmount || 0), 0);
   const pendingOrders = uniqueOrders.filter(
     (o) =>
       (!o.assignedShgId && (!o.allocations || o.allocations.length === 0)) ||
@@ -697,9 +699,27 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                             <span className="text-[10px] text-slate-400 block truncate max-w-[140px]">{order.buyerAddress}</span>
                           </td>
                           <td className="py-3.5 px-4">
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-semibold text-[10px]">
-                              {order.paymentStatus}
+                            <span
+                              className={`px-2 py-0.5 rounded-full font-semibold text-[10px] ${
+                                order.paymentStatus === 'Paid'
+                                  ? 'bg-emerald-100 text-emerald-800'
+                                  : order.paymentStatus === 'Failed'
+                                  ? 'bg-rose-100 text-rose-800'
+                                  : 'bg-amber-100 text-amber-800'
+                              }`}
+                            >
+                              {order.paymentMethod === 'cod' && order.paymentStatus === 'Pending'
+                                ? 'COD • Pending'
+                                : order.paymentStatus}
                             </span>
+                            {order.razorpayPaymentId && (
+                              <span
+                                className="block text-[10px] font-mono text-slate-400 mt-0.5 truncate max-w-[110px]"
+                                title={order.razorpayPaymentId}
+                              >
+                                {order.razorpayPaymentId}
+                              </span>
+                            )}
                           </td>
                           <td className="py-3.5 px-4">
                             {order.allocations && order.allocations.length > 1 ? (
@@ -891,7 +911,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
             <div>
               <h2 className="text-lg font-bold text-slate-900">Connected Self-Help Groups (Cloud Live)</h2>
               <p className="text-xs text-slate-500">
-                All SHG registrations with member Aadhaar numbers, individual artisan skills, and overall group specialties.
+                All SHG registrations with member craft roles, individual artisan skills, and overall group specialties.
               </p>
             </div>
 
@@ -930,7 +950,7 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
 
                     <div>
                       <span className="text-xs font-bold text-slate-800 block mb-2">
-                        Enrolled Artisans & Aadhaar Verification:
+                        Enrolled Artisans &amp; Craft Roles:
                       </span>
                       <div className="space-y-1.5 max-h-40 overflow-y-auto pr-1">
                         {shg.members?.map((m) => (
@@ -940,9 +960,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({
                           >
                             <div>
                               <span className="font-bold text-slate-800">{m.name}</span>
-                              <span className="text-slate-400 font-mono text-[10px] ml-2">
-                                (UID: {m.aadhaarNumber})
-                              </span>
+                              {m.roleTitle && (
+                                <span className="text-slate-500 text-[10px] ml-2">
+                                  ({m.roleTitle})
+                                </span>
+                              )}
                               <p className="text-[11px] text-slate-600">{m.skill}</p>
                             </div>
                           </div>

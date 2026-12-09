@@ -155,7 +155,20 @@ export function subscribeToSHGs(callback: (shgs: SHGProfile[]) => void) {
 // Orders API
 export async function createOrder(order: OrderItem): Promise<void> {
   const docRef = doc(db, ORDERS_COLLECTION, order.id);
-  await setDoc(docRef, order);
+  await setDoc(docRef, order, { merge: true });
+}
+
+export async function updateOrderPaymentDetails(
+  orderId: string,
+  patch: Partial<
+    Pick<
+      OrderItem,
+      'paymentStatus' | 'paymentMethod' | 'razorpayOrderId' | 'razorpayPaymentId' | 'paymentError'
+    >
+  >
+): Promise<void> {
+  const docRef = doc(db, ORDERS_COLLECTION, orderId);
+  await setDoc(docRef, patch, { merge: true });
 }
 
 export async function getAllOrders(): Promise<OrderItem[]> {

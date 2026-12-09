@@ -1,0 +1,24 @@
+services:
+  - type: web
+    name: hunar-setu-payment-backend
+    runtime: node
+    rootDir: backend
+    plan: free
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
+      - key: ALLOWED_ORIGINS
+        value: https://anna748842.github.io
+      - key: FIREBASE_PROJECT_ID
+        value: prefab-gizmo-1pthm
+      - key: FIREBASE_DATABASE_ID
+        value: ai-studio-5956e0bf-1564-40e3-9b77-ddc31a100a91
